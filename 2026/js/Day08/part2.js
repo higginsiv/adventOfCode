@@ -46,18 +46,10 @@ export default function solve({ lines, rawData }) {
 
     function getRoundsRequired(goal) {
         goal++;
-        // WIP optimize this with equation
-        // const rounds2 = Math.floor(-1 + Math.sqrt(1 - 4 * (-2 * (goal - SEED.length))) / 2)
-        // console.log( {rounds2, length: SEED.length + (rounds2 * (rounds2 + 1) / 2) });
-        let current = SEED.length;
-        let inc = 1;
-        let rounds = 0;
-
-        while (current < goal) {
-            rounds++;
-            current += inc;
-            inc++
+        if (goal <= SEED.length) {
+            return { rounds: 0, length: SEED.length };
         }
-        return {rounds, length: current}
+        const rounds = Math.ceil((-1 + Math.sqrt(1 + 8 * (goal - SEED.length))) / 2);
+        return { rounds, length: SEED.length + (rounds * (rounds + 1)) / 2 };
     }
 }
