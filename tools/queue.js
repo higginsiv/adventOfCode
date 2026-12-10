@@ -3,13 +3,13 @@ export default class PriorityQueue {
     comparator;
 
     constructor(initial, comparator) {
-        if (Array.isArray(initial)) {
-            this.items = initial;
-        } else {
-            this.items = [initial];
-        }
-
         this.comparator = comparator;
+        this.items = Array.isArray(initial) ? [...initial] : [initial];
+
+        // Heapify in O(n) in case `initial` contains multiple items. This is for backwards compatibility from before the perf improvements
+        for (let i = (this.items.length >> 1) - 1; i >= 0; i--) {
+            this.#bubbleDown(i);
+        }
     }
 
     isNotEmpty() {
@@ -17,24 +17,53 @@ export default class PriorityQueue {
     }
 
     next() {
-        return this.items.pop();
+        if (this.items.length === 0) return undefined;
+        if (this.items.length === 1) return this.items.pop();
+
+        const top = this.items[0];
+        this.items[0] = this.items.pop();
+        this.#bubbleDown(0);
+        return top;
     }
 
     insert(item) {
-        let low = 0;
-        let high = this.items.length;
+        this.items.push(item);
+        this.#bubbleUp(this.items.length - 1);
+    }
 
-        while (low < high) {
-            let mid = (low + high) >>> 1;
-
-            // insert in reverse order because pop() is O(1) and shift() is O(n)
-            if (this.comparator(this.items[mid], item) < 0) {
-                high = mid;
+    #bubbleUp(index) {
+        while (index > 0) {
+            const parent = (index - 1) >> 1;
+            if (this.comparator(this.items[index], this.items[parent]) < 0) {
+                [this.items[index], this.items[parent]] = [this.items[parent], this.items[index]];
+                index = parent;
             } else {
-                low = mid + 1;
+                break;
             }
         }
+    }
 
-        this.items.splice(low, 0, item);
+    #bubbleDown(index) {
+        const length = this.items.length;
+
+        while (true) {
+            const left = (index << 1) + 1;
+            const right = left + 1;
+            let best = index;
+
+            if (left < length && this.comparator(this.items[left], this.items[best]) < 0) {
+                best = left;
+            }
+            if (right < length && this.comparator(this.items[right], this.items[best]) < 0) {
+                best = right;
+            }
+
+            if (best !== index) {
+                [this.items[index], this.items[best]] = [this.items[best], this.items[index]];
+                index = best;
+            } else {
+                break;
+            }
+        }
     }
 }

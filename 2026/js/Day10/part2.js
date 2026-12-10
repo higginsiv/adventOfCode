@@ -45,17 +45,7 @@ export default function solve({ lines, rawData }) {
 
     function traverseAStar(robots, region, shortestDistances) {
         function compare(a, b) {
-            const aScore = a[0].reduce((best, robot) => {
-                const distance = shortestDistances[robot[0]][robot[1]] + a[1];
-                return Math.max(best, distance);
-            }, 0);
-
-            const bScore = b[0].reduce((best, robot) => {
-                const distance = shortestDistances[robot[0]][robot[1]] + b[1];
-                return Math.max(best, distance);
-            }, 0);
-
-            return aScore - bScore;
+            return a[2] - b[2] || b[1] - a[1];
         }
 
         const DIRS = [
@@ -69,7 +59,10 @@ export default function solve({ lines, rawData }) {
         const cols = region[0].length;
         const visited = new Set();
 
-        const queue = new PriorityQueue([[robots, 0]], compare);
+        const queue = new PriorityQueue(
+            [[robots, 0, calculateH(robots, shortestDistances)]],
+            compare,
+        );
 
         while (queue.isNotEmpty()) {
             const [currentRobots, dist] = queue.next();
@@ -111,10 +104,21 @@ export default function solve({ lines, rawData }) {
                     }
                 }
 
-                queue.insert([newRobots, dist + 1]);
+                const newKey = getVisitedKey(newRobots);
+                if (!visited.has(newKey)) {
+                    const h = calculateH(newRobots, shortestDistances);
+                    queue.insert([newRobots, dist + 1, dist + 1 + h]);
+                }
             }
         }
         return false;
+    }
+
+    function calculateH(robots, shortestDistances) {
+        return robots.reduce((best, robot) => {
+            const distance = shortestDistances[robot[0]][robot[1]];
+            return Math.max(best, distance);
+        }, 0);
     }
 
     function getVisitedKey(robots) {
